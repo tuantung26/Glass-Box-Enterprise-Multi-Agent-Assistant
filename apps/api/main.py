@@ -5,11 +5,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 
 from src.assistant.config.logging import configure_logging
-from src.assistant.config.settings import WEB_ORIGIN
+from src.assistant.config.settings import WEB_ORIGIN, validate_settings
 from src.assistant.db.session import initialize_db
 from src.assistant.graph.builder import build_graph
 from src.assistant.graph.checkpointer import open_checkpointer
 from src.assistant.observability.metrics import prometheus_text
+from src.assistant.security.auth import create_auth_manager
+from src.assistant.security.rate_limit import create_rate_limiter
 from src.assistant.services.chat import ChatService
 from src.assistant.services.document import seed_documents
 
@@ -21,14 +23,20 @@ from .middleware.request_context import request_context
 
 @asynccontextmanager
 async def lifespan(app):
+    validate_settings()
     configure_logging()
     initialize_db()
     seed_documents()
     app.state.sessions = {}
-    app.state.login_window = (0, 0)
+    app.state.auth = create_auth_manager()
+    app.state.rate_limiter = create_rate_limiter()
     async with open_checkpointer() as saver:
         app.state.chat = ChatService(build_graph(saver))
-        yield
+        app.state.ready = True
+        try:
+            yield
+        finally:
+            app.state.ready = False
 
 
 def create_app():
@@ -38,8 +46,11 @@ def create_app():
     api.middleware("http")(request_context)
     api.add_exception_handler(PermissionError, permission_error)
     api.add_middleware(
-        CORSMiddleware, allow_origins=[WEB_ORIGIN], allow_methods=["GET", "POST"],
-        allow_headers=["Authorization", "Content-Type"],
+        CORSMiddleware,
+        allow_origins=[WEB_ORIGIN],
+        allow_methods=["GET", "POST"],
+        allow_headers=["Authorization", "Content-Type", "X-Refresh-Token", "X-Session-Id", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
     )
 
     @api.get("/metrics", response_class=PlainTextResponse)

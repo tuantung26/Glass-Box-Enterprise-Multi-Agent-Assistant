@@ -11,7 +11,7 @@ docker compose config
 docker compose up --build
 ```
 
-Mở `http://localhost:8080`. Nginx chuyển `/api/` tới FastAPI và tắt buffering cho SSE. Compose khởi động sáu tiến trình MCP HTTP riêng, một API, một web và PostgreSQL cho LangGraph. Các container demo dùng chung volume SQLite. API, PostgreSQL và MCP nằm trong mạng Compose.
+Mở `http://localhost:8080`. Nginx chuyển `/api/` tới FastAPI và tắt buffering cho SSE. Compose khởi động sáu tiến trình MCP HTTP riêng, một API, một web, PostgreSQL cho LangGraph và Redis cho auth session + distributed rate limiting. Các container demo dùng chung volume SQLite. API, PostgreSQL, Redis và MCP nằm trong mạng Compose.
 
 Volume này cũng chứa chỉ mục Qdrant local và cache model ONNX. API, Document MCP và worker lần lượt mở chỉ mục qua khóa tệp. Khi cần nhiều máy truy cập chỉ mục, dùng Qdrant server với endpoint riêng.
 

@@ -16,7 +16,9 @@ services:
       dockerfile: infra/docker/api.Dockerfile
     environment:
       ASSISTANT_MCP_SECRET: ${ASSISTANT_MCP_SECRET:-compose-local-demo-secret}
+      ASSISTANT_AUTH_SECRET: ${ASSISTANT_AUTH_SECRET:-compose-local-auth-secret-minimum-32-chars}
       ASSISTANT_POSTGRES_URL: postgresql://demo:demo@postgres:5432/assistant
+      ASSISTANT_REDIS_URL: redis://redis:6379/0
       ASSISTANT_MCP_HR_URL: http://mcp-hr:8100/mcp
       ASSISTANT_MCP_IT_URL: http://mcp-it:8100/mcp
       ASSISTANT_MCP_DOCUMENTS_URL: http://mcp-document:8100/mcp
@@ -27,6 +29,8 @@ services:
       - assistant-data:/data
     depends_on:
       postgres:
+        condition: service_healthy
+      redis:
         condition: service_healthy
       mcp-hr:
         condition: service_started
@@ -63,6 +67,16 @@ services:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U demo -d assistant"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
       interval: 3s
       timeout: 3s
       retries: 20
@@ -109,3 +123,4 @@ services:
 volumes:
   assistant-data:
   postgres-data:
+  redis-data:

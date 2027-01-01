@@ -18,3 +18,4 @@ class AgentState(TypedDict, total=False):
     iteration_count: int
     pending: dict | None
     final_answer: str
+    trace_events: list[dict]

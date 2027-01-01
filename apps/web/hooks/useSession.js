@@ -2,28 +2,50 @@
 
 import {useEffect, useState} from "react";
 import {useRouter} from "next/navigation";
-import {api} from "../lib/api";
+import {api, readStoredSession, refreshSession, writeStoredSession} from "../lib/api";
 
 export function saveSession(session) {
-  sessionStorage.setItem("assistant-session", JSON.stringify(session));
+  writeStoredSession(session);
 }
 
 export function useSession() {
   const [session, setSession] = useState(null);
   const router = useRouter();
+
   useEffect(() => {
-    const saved = sessionStorage.getItem("assistant-session");
-    if (saved) setSession(JSON.parse(saved));
+    const saved = readStoredSession();
+    if (saved) setSession(saved);
     else router.replace("/login");
+
+    function handleChange(event) {
+      if (event.detail) setSession(event.detail);
+      else setSession(null);
+    }
+    window.addEventListener("assistant-session-changed", handleChange);
+    return () => window.removeEventListener("assistant-session-changed", handleChange);
   }, [router]);
+
+  async function rotate() {
+    const next = await refreshSession();
+    if (!next) {
+      writeStoredSession(null);
+      router.replace("/login");
+      return false;
+    }
+    setSession(next);
+    return true;
+  }
 
   async function logout() {
     try {
-      await api("/users/logout", {token: session.token, method: "POST"});
+      if (session?.token) {
+        await api("/users/logout", {token: session.token, method: "POST"});
+      }
     } finally {
-      sessionStorage.removeItem("assistant-session");
+      writeStoredSession(null);
       router.replace("/login");
     }
   }
-  return {session, logout};
+
+  return {session, logout, rotate};
 }

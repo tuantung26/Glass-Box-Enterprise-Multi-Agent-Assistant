@@ -2,7 +2,7 @@
 
 | Server | Tool |
 | --- | --- |
-| HR | `get_leave_balance`, `get_leave_policy`, `get_employee_profile` |
+| HR | `get_leave_balance`, `get_leave_policy`, `get_employee_profile`, `search_colleagues` |
 | IT | `search_it_knowledge`, `get_ticket_status`, `create_ticket` |
 | Document | `search_documents`, `get_document`, `list_documents` |
 | Database | `get_schema`, `get_report`, `execute_readonly_query` |
