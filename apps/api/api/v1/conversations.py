@@ -30,4 +30,5 @@ async def history(thread_id: UUID, request: Request, user: CurrentUser):
         "messages": snapshot_messages(snapshot),
         "approval": pending_approval(snapshot),
         "summary": get_summary(str(thread_id)),
+        "trace": request.app.state.chat.last_trace(str(thread_id)),
     }

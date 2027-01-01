@@ -8,7 +8,13 @@ bearer = HTTPBearer(auto_error=False)
 
 async def authenticated_user(request: Request):
     credentials = await bearer(request)
-    user = session_user(request.app.state.sessions, credentials.credentials) if credentials else None
-    if user is None:
-        raise HTTPException(401, "Hãy đăng nhập lại.", headers={"WWW-Authenticate": "Bearer"})
-    return user
+    token = credentials.credentials if credentials else None
+    if token:
+        user = request.app.state.auth.validate_access(token)
+        if user is not None:
+            return user
+        # Legacy demo sessions (local tools and scripts) still resolve here.
+        user = session_user(request.app.state.sessions, token)
+        if user is not None:
+            return user
+    raise HTTPException(401, "Hãy đăng nhập lại.", headers={"WWW-Authenticate": "Bearer"})

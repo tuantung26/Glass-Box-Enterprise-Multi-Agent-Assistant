@@ -21,14 +21,19 @@ def choose_agents(message: str) -> list[AgentName]:
     return selected or ["general"]
 
 
-async def route_agents(message: str) -> list[AgentName]:
+async def route_agents_with_strategy(message: str) -> tuple[list[AgentName], str]:
     selected = choose_agents(message)
     model = routing_model()
     if selected != ["general"] or model is None:
-        return selected
+        return selected, "rules"
     try:
         payload = await model.choose(PROMPT, message)
-        return list(dict.fromkeys(RoutingResult.model_validate_json(payload).agents))
+        return list(dict.fromkeys(RoutingResult.model_validate_json(payload).agents)), "llm"
     except (httpx.HTTPError, KeyError, TypeError, IndexError, ValueError, ValidationError):
         logger.info("LLM routing unavailable; using local rules")
-        return selected
+        return selected, "rules_fallback"
+
+
+async def route_agents(message: str) -> list[AgentName]:
+    selected, _ = await route_agents_with_strategy(message)
+    return selected

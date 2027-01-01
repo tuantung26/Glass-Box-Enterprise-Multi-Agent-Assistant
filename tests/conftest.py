@@ -16,7 +16,7 @@ def isolated_db():
         with (
             patch("src.assistant.db.session.DB_PATH", path),
             patch("src.assistant.mcp_client.connections.DB_PATH", path),
-            patch.dict("os.environ", {"ASSISTANT_POSTGRES_URL": "", "ASSISTANT_LLM_URL": ""}),
+            patch.dict("os.environ", {"ASSISTANT_POSTGRES_URL": "", "ASSISTANT_REDIS_URL": "", "ASSISTANT_LLM_URL": ""}),
         ):
             yield
 

@@ -3,7 +3,7 @@ from hmac import compare_digest
 from secrets import token_urlsafe
 from time import time
 
-from src.assistant.config.settings import SESSION_TTL_SECONDS
+from src.assistant.config.settings import SESSION_TTL_SECONDS, demo_auth_enabled, demo_password
 from src.assistant.repositories.user import find_user
 
 
@@ -14,8 +14,10 @@ class Session:
 
 
 def demo_login(sessions, username, password):
+    if not demo_auth_enabled():
+        return None
     user = find_user(username)
-    valid_password = compare_digest(password.encode(), b"demo123")
+    valid_password = compare_digest(password.encode(), demo_password().encode())
     if user is None or not valid_password:
         return None
     token = token_urlsafe(32)

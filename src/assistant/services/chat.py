@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+from time import perf_counter
 
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
@@ -29,6 +30,10 @@ class ChatService:
         self.graph = graph
         self.locks = {}
         self.running = set()
+        self.traces = {}
+
+    def last_trace(self, thread_id: str) -> list[dict]:
+        return list(self.traces.get(thread_id, []))
 
     async def run(self, user, thread_id, request_id, **turn):
         queue = asyncio.Queue()
@@ -69,6 +74,7 @@ class ChatService:
                         yield sse("error", {"message": "Yêu cầu phê duyệt đã hết hiệu lực."})
                         return
                     graph_input = Command(resume=decision.approved)
+                    turn_trace = list(self.traces.get(thread_id, []))
                 else:
                     if state.next:
                         yield sse("error", {"message": "Hãy xử lý yêu cầu phê duyệt trước."})
@@ -78,14 +84,27 @@ class ChatService:
                         "messages": [HumanMessage(content=message)],
                         "user_id": user.id, "tenant_id": user.tenant, "thread_id": thread_id,
                         "task": message, "iteration_count": 0, "agent_results": [],
-                        "queue": [], "current_agent": "supervisor", "pending": None, "final_answer": "",
+                        "queue": [], "current_agent": "supervisor", "pending": None,
+                        "final_answer": "", "trace_events": [],
                     }
+                    turn_trace = []
 
+                step_started = perf_counter()
                 async for update in self.graph.astream(graph_input, config, stream_mode="updates"):
-                    for node in update:
+                    for node, payload in update.items():
                         if not node.startswith("__"):
+                            elapsed_ms = round((perf_counter() - step_started) * 1000, 1)
+                            step_started = perf_counter()
                             record_stage(request_id, node)
-                            yield sse("stage", {"node": node})
+                            stage_data = {"node": node, "duration_ms": elapsed_ms, "request_id": request_id}
+                            yield sse("stage", stage_data)
+                            turn_trace.append({"kind": "stage", **stage_data})
+                            for item in (payload or {}).get("trace_events", []):
+                                enriched = {**item, "request_id": request_id}
+                                turn_trace.append(enriched)
+                                yield sse("trace", enriched)
+
+                self.traces[thread_id] = turn_trace[-80:]
 
                 state = await self.graph.aget_state(config)
                 pending = pending_approval(state)

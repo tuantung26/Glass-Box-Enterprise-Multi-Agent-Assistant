@@ -34,3 +34,10 @@ class History(BaseModel):
     messages: list[Message]
     approval: ApprovalPreview | None
     summary: str
+    trace: list[dict] = Field(default_factory=list)
+
+
+class SimulationRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
+
+    message: str = Field(min_length=1, max_length=3000)

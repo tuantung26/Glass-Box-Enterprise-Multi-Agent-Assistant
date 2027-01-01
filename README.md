@@ -35,19 +35,28 @@ Mở [giao diện chat](http://localhost:3000) hoặc [Swagger của API](http:/
 | `an` | ACME | IT | Nhân viên |
 | `linh` | Orbit | OPS | Nhân viên ở tenant riêng |
 
+## Điểm khác biệt — Live Glass-Box Execution Studio
+
+Ngoài luồng chat thông thường, giao diện `/chat` được thiết kế thành **Live Glass-Box Execution Studio**:
+
+- **Live Execution Inspector**: hiển thị trực tiếp đồ thị LangGraph đang chạy (`context → supervisor → specialist → approval → final`) cùng độ trễ từng node (`ms`), các cổng kiểm tra **RBAC / Allowlist Gate**, kết quả từng **MCP Tool Call**, trích dẫn RAG đã lọc ACL và trình xem JSON payload + đường dẫn file nguồn.
+- **Role Perspective Simulator** (`POST /api/v1/studio/simulate`): mô phỏng an toàn (không có side effect, không rò rỉ dữ liệu chéo tenant) cùng một câu hỏi dưới cả 3 vai trò `mai` (ACME Admin), `an` (ACME Staff) và `linh` (ORBIT Staff) để nhìn thấy ngay sự khác biệt về RBAC, Human Approval và phạm vi ACL.
+- **JWT Access + Rotating Refresh Token**: hỗ trợ xoay vòng token (`POST /api/v1/users/refresh`) ngay trên giao diện và tự động chuyển sang **Redis** khi cấu hình `ASSISTANT_REDIS_URL` (đã tích hợp sẵn trong `docker-compose.yml`).
+
 ## Thử theo thứ tự
 
 | Câu hỏi hoặc thao tác | Bạn sẽ thấy |
 | --- | --- |
-| Tôi còn bao nhiêu ngày phép và chính sách nghỉ phép ra sao? | HR gọi hai tool qua MCP, rồi LangGraph tổng hợp |
-| VPN bị lỗi, tôi cần làm gì? | IT tra hướng dẫn |
+| Tôi còn bao nhiêu ngày phép và chính sách nghỉ phép ra sao? | HR gọi hai tool qua MCP (`entitled/used/remaining` + chính sách), Glass-Box hiển thị từng MCP call |
+| Danh bạ đồng nghiệp cùng phòng ban của tôi | HR gọi `search_colleagues` chỉ trả đồng nghiệp cùng tenant và cùng phòng ban |
+| Không nhận được mã MFA thì xử lý sao? | IT tìm đúng bài hướng dẫn MFA trong Knowledge Base |
 | Tra tài liệu về làm việc từ xa | RAG trả đoạn liên quan và trích dẫn. Đổi sang Linh để thấy tài liệu tenant khác |
 | WFH mấy ngày một tuần? | Qdrant tìm cẩm nang theo ngữ nghĩa dù tài liệu dùng cụm “làm việc từ xa” |
 | Tải tệp `.txt` hoặc `.md` rồi hỏi `Tra tài liệu: từ_khóa_trong_tệp` | Từ tài liệu qua chia đoạn, lập chỉ mục và truy xuất |
-| Gửi email: Tôi đã đọc cẩm nang | Graph dừng để duyệt. Email mô phỏng chỉ ghi vào SQLite |
-| Tạo ticket: VPN không kết nối | IT dừng để duyệt trước khi tạo ticket demo |
+| Gửi email: Tôi đã đọc cẩm nang | Graph dừng để duyệt (`interrupt()`). Email mô phỏng chỉ ghi vào SQLite |
+| Tạo ticket: VPN không kết nối | IT dừng để duyệt trước khi tạo ticket demo có priority & SLA |
 | Tạo lịch: Họp nhóm, rồi hỏi `Xem lịch` sau khi duyệt | Calendar MCP lưu và tra sự kiện của bạn |
-| Xem báo cáo hoạt động | Data đọc báo cáo cố định với kết nối SQLite chỉ đọc |
+| Xem báo cáo hoạt động | Data đọc báo cáo cố định với kết nối SQLite chỉ đọc. Mở tab **Role Perspective** để xem `an`/`linh` bị chặn RBAC |
 | Bây giờ là mấy giờ? | General dùng tool nội bộ |
 | Xem ngày phép và báo cáo | Hai agent lần lượt chạy trong cùng hội thoại |
 

@@ -1,6 +1,7 @@
 get_leave_balance: {server: hr, permission: hr}
 get_leave_policy: {server: hr, permission: hr}
 get_employee_profile: {server: hr, permission: hr}
+search_colleagues: {server: hr, permission: hr}
 search_it_knowledge: {server: it, permission: it}
 get_ticket_status: {server: it, permission: it}
 create_ticket: {server: it, permission: it, approval: "Tạo ticket IT demo"}
